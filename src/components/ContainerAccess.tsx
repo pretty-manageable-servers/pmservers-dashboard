@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { PageHead } from './PageHead';
-import { useRequestAccess } from '@/lib/api/hooks';
+import { spaceOf, useRequestAccess } from '@/lib/api/hooks';
 import type { Access } from '@/lib/api/types';
 import { timeAgoLong } from '@/lib/utils';
 
@@ -111,7 +111,14 @@ export function AccessState({ access, member }: { access?: Access; member?: bool
             {access.note && <span>{access.note}</span>}
             <RequestForm again />
           </>
-        ) : access.vcluster === 'failed' ? (
+        ) : spaceOf(access) === 'moving' ? (
+          <>
+            <b>Moving</b>
+            <span className="muted" role="status">
+              We are moving your account to the new platform. Your containers restart once.
+            </span>
+          </>
+        ) : spaceOf(access) === 'failed' ? (
           <>
             <b>Setup failed. We are looking at it.</b>
             <span className="muted">

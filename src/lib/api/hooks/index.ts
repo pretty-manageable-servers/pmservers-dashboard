@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { api, ApiError, unwrap } from '../client';
 import { CONNECTOR_NAME } from '@/lib/connectors';
 import type {
+  Access,
   AiKeyCreate,
   ApiTokenCreate,
   ApiTokenCreated,
@@ -251,6 +252,12 @@ export function useDeleteAiKey(project: string) {
   });
 }
 
+/**
+ * The account's container space. Older APIs send only the deprecated `vcluster`, which has the same
+ * states except `moving`.
+ */
+export const spaceOf = (a: Access): Access['space'] => a.space ?? a.vcluster;
+
 /** Container access of the signed-in user's account. Poll while it can change by itself. */
 export const useAccess = () =>
   useQuery({
@@ -261,8 +268,9 @@ export const useAccess = () =>
       if (!a) return false;
       if (a.access === 'pending') return 10_000;
       if (a.access !== 'approved') return false;
-      if (a.vcluster === 'creating' || a.vcluster === 'none') return 5000;
-      if (a.vcluster === 'failed') return 30_000;
+      const space = spaceOf(a);
+      if (space === 'creating' || space === 'none' || space === 'moving') return 5000;
+      if (space === 'failed') return 30_000;
       return false;
     },
   });

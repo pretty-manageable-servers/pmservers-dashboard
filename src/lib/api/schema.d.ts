@@ -816,6 +816,8 @@ export interface components {
             /** Requested At */
             requested_at: string | null;
             runtime: components["schemas"]["Runtime"];
+            space: components["schemas"]["SpaceState"];
+            /** @description Deprecated: use space */
             vcluster: components["schemas"]["VclusterState"];
         };
         /**
@@ -1709,6 +1711,12 @@ export interface components {
             /** Vcpu */
             vcpu: number;
         };
+        /**
+         * SpaceState
+         * @description The state of the account space (namespace isolation). Replaces VclusterState on the wire.
+         * @enum {string}
+         */
+        SpaceState: "none" | "creating" | "ready" | "failed" | "deleting" | "moving";
         /** Storage */
         Storage: {
             /** Buckets Count */

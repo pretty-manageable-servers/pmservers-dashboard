@@ -81,8 +81,12 @@
           "runtime": {
             "$ref": "#/components/schemas/Runtime"
           },
+          "space": {
+            "$ref": "#/components/schemas/SpaceState"
+          },
           "vcluster": {
-            "$ref": "#/components/schemas/VclusterState"
+            "$ref": "#/components/schemas/VclusterState",
+            "description": "Deprecated: use space"
           }
         },
         "required": [
@@ -92,7 +96,8 @@
           "reason",
           "note",
           "requested_at",
-          "decided_at"
+          "decided_at",
+          "space"
         ],
         "title": "AccountAccess",
         "type": "object"
@@ -2478,6 +2483,19 @@
         ],
         "title": "SandboxItem",
         "type": "object"
+      },
+      "SpaceState": {
+        "description": "The state of the account space (namespace isolation). Replaces VclusterState on the wire.",
+        "enum": [
+          "none",
+          "creating",
+          "ready",
+          "failed",
+          "deleting",
+          "moving"
+        ],
+        "title": "SpaceState",
+        "type": "string"
       },
       "Storage": {
         "properties": {

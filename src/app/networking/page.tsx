@@ -8,7 +8,13 @@ import { MEMBER_TEXT } from '@/components/ContainerAccess';
 import Link from 'next/link';
 import { projectHref } from '@/lib/project';
 import { CardsSkeleton, EmptyState, ErrorState } from '@/components/States';
-import { isNotAllowed, useAccess, useAvailableTargets, useConnectors } from '@/lib/api/hooks';
+import {
+  isNotAllowed,
+  spaceOf,
+  useAccess,
+  useAvailableTargets,
+  useConnectors,
+} from '@/lib/api/hooks';
 import { CONNECTOR_KINDS, pageView } from '@/lib/connectors';
 import { useProject } from '@/lib/project';
 
@@ -17,7 +23,7 @@ function Networking() {
   const owner = project.role === 'owner';
   const access = useAccess();
   const a = access.data;
-  const ready = a?.access === 'approved' && a.vcluster === 'ready';
+  const ready = a?.access === 'approved' && spaceOf(a) === 'ready';
   // A member has no access state of their own. The list answers 403 if the owner is not approved.
   const connectors = useConnectors(project.id, owner ? ready : true);
   const available = useAvailableTargets(project.id, owner ? ready : true);

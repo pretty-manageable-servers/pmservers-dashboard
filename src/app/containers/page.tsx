@@ -6,7 +6,7 @@ import { PageHead } from '@/components/PageHead';
 import { NewCard, ResourceCard } from '@/components/ResourceCard';
 import { CardsSkeleton, EmptyState, ErrorState } from '@/components/States';
 import { AccessState } from '@/components/ContainerAccess';
-import { isNotAllowed, useAccess, useContainers } from '@/lib/api/hooks';
+import { isNotAllowed, spaceOf, useAccess, useContainers } from '@/lib/api/hooks';
 import { useProject } from '@/lib/project';
 import { useNavActions } from '@/lib/nav-actions';
 
@@ -16,7 +16,7 @@ function Containers() {
   const owner = project.role === 'owner';
   const access = useAccess();
   const a = access.data;
-  const ready = a?.access === 'approved' && a.vcluster === 'ready';
+  const ready = a?.access === 'approved' && spaceOf(a) === 'ready';
   // A member has no access state. The list answers 403 if the owner is not approved.
   const containers = useContainers(project.id, owner ? ready : true);
 

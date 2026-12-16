@@ -106,6 +106,7 @@ export function resetMockState() {
 const approvedAccess = (): Access => ({
   access: 'approved',
   runtime: 'gvisor',
+  space: 'ready',
   vcluster: 'ready',
   reason: 'Discord bots for my server.',
   note: null,
@@ -116,7 +117,7 @@ let access: Access = approvedAccess();
 let mockAccessParam: string | null = null;
 
 /**
- * Mock mode only: `?mockAccess=none|pending|rejected|creating|failed|ready|native` in the page URL
+ * Mock mode only: `?mockAccess=none|pending|rejected|creating|failed|moving|ready|native` in the page URL
  * sets the access state, so each state of the Containers page can be seen.
  */
 function readMockAccess() {
@@ -130,21 +131,31 @@ function readMockAccess() {
     none: {
       ...base,
       access: 'none',
+      space: 'none',
       vcluster: 'none',
       reason: null,
       requested_at: null,
       decided_at: null,
     },
-    pending: { ...base, access: 'pending', vcluster: 'none', requested_at: now, decided_at: null },
+    pending: {
+      ...base,
+      access: 'pending',
+      space: 'none',
+      vcluster: 'none',
+      requested_at: now,
+      decided_at: null,
+    },
     rejected: {
       ...base,
       access: 'rejected',
+      space: 'none',
       vcluster: 'none',
       note: 'We cannot run crypto miners. Tell us more about your project and ask again.',
       decided_at: now,
     },
-    creating: { ...base, vcluster: 'creating' },
-    failed: { ...base, vcluster: 'failed' },
+    creating: { ...base, space: 'creating', vcluster: 'creating' },
+    failed: { ...base, space: 'failed', vcluster: 'failed' },
+    moving: { ...base, space: 'moving', vcluster: 'ready' },
     ready: base,
     native: { ...base, runtime: 'native' },
   }[param] as Access;
@@ -156,7 +167,7 @@ function accessError() {
   readMockAccess();
   if (access.access !== 'approved')
     return err(403, 'not_allowed', 'Containers need approval. Request access on the Account page.');
-  if (access.vcluster !== 'ready')
+  if (access.space !== 'ready')
     return err(409, 'conflict', 'Your container space is being set up. Try again in a minute.');
   return null;
 }
@@ -529,12 +540,13 @@ export const handlers = [
       access = {
         ...access,
         access: 'approved',
+        space: 'creating',
         vcluster: 'creating',
         decided_at: new Date().toISOString(),
       };
     }, 2000);
     setTimeout(() => {
-      access = { ...access, vcluster: 'ready' };
+      access = { ...access, space: 'ready', vcluster: 'ready' };
     }, 5000);
     return HttpResponse.json(access);
   }),
@@ -722,7 +734,7 @@ export const handlers = [
       env_names: Object.keys(body.env ?? {}).sort(),
       runtime: body.runtime ?? 'gvisor',
       ports: body.ports ?? [],
-      internal_host: body.ports?.length ? body.name : null,
+      internal_host: body.ports?.length ? `${body.name}-${projectOf(s).replace('prj_', '')}` : null,
       status: 'provisioning',
       status_message: 'Creating',
       created_at: now,
@@ -772,7 +784,7 @@ export const handlers = [
     if (body.runtime != null) c.runtime = body.runtime;
     if (body.ports != null) {
       c.ports = body.ports;
-      c.internal_host = body.ports.length ? c.name : null;
+      c.internal_host = body.ports.length ? `${c.name}-${projectOf(s).replace('prj_', '')}` : null;
     }
     c.updated_at = new Date().toISOString();
     pushEvent(s, 'info', c.id, c.name, 'Redeploying container');
